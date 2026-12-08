@@ -6,11 +6,11 @@
         // 1. EFEK TULISAN MUNCUL PERLAHAN SAAT DI-SCROLL
         // =================================================
         const revealElements = document.querySelectorAll(
-            ".hero-kicker, .hero-identity h1, #contact h1, .hero-details, .hero-contact, .contact-lead, .wa-preview-card, .contact-form-panel, .education-heading, .experience-heading, .item-pengalaman"
+            ".hero-kicker, .hero-identity h1, #contact h1, .hero-details, .hero-contact, .contact-lead, .contact-direct-list, .contact-form-panel, .venture-card, .education-heading, .experience-heading, .item-pengalaman"
         );
 
         const sectionHeadings = document.querySelectorAll(
-            ".education-title, .experience-heading h1, #skill h1"
+            ".education-title, .experience-heading h1, .venture-heading h1, #skill h1"
         );
 
         const revealObserver = new IntersectionObserver(
@@ -561,92 +561,29 @@
 
         const nameInput = document.getElementById("wa-sender-name");
         const contactInput = document.getElementById("wa-sender-contact");
+        const topicSelect = document.getElementById("wa-topic-select");
         const orgInput = document.getElementById("wa-sender-org");
         const messageInput = document.getElementById("wa-message-input");
         const charCounter = document.getElementById("wa-char-counter");
-        const livePreviewText = document.getElementById("wa-live-preview-text");
-        const livePreviewBubble = document.getElementById("wa-live-preview-bubble");
-        const previewStatus = document.getElementById("wa-preview-status");
-        const topicChips = Array.from(document.querySelectorAll(".wa-chip"));
         const feedbackEl = document.getElementById("wa-form-feedback");
         const submitBtn = document.getElementById("wa-submit-btn");
         const submitBtnText = document.getElementById("wa-submit-btn-text");
 
-        let selectedTopic = "Kolaborasi Proyek";
-        let lastAutoTemplate = messageInput ? messageInput.value.trim() : "";
-
-        function composePreviewMessage() {
-            const senderName = nameInput ? nameInput.value.trim() : "";
-            const senderContact = contactInput ? contactInput.value.trim() : "";
-            const senderOrg = orgInput ? orgInput.value.trim() : "";
-            const rawMessage = messageInput ? messageInput.value.trim() : "";
-
-            let headerLine = "Halo Davin! 👋";
-            if (senderName && senderOrg) {
-                headerLine += `\nPerkenalkan saya ${senderName} (${senderOrg}).`;
-            } else if (senderName) {
-                headerLine += `\nPerkenalkan saya ${senderName}.`;
-            }
-
-            const contactLine = senderContact
-                ? `\nKontak balasan: ${senderContact}`
-                : "";
-            const topicLine = selectedTopic ? `\nTopik: ${selectedTopic}` : "";
-            const bodyLine = rawMessage ? `\n\n${rawMessage}` : "";
-
-            return `${headerLine}${topicLine}${contactLine}${bodyLine}`;
-        }
-
-        function updateLivePreviewAndCounter() {
+        function updateCharCounter() {
             if (messageInput && charCounter) {
                 const len = messageInput.value.length;
                 charCounter.textContent = `${len} / 500`;
                 charCounter.classList.toggle("wa-char-near-limit", len >= 450);
             }
-
-            if (livePreviewText) {
-                livePreviewText.textContent = composePreviewMessage();
-                if (livePreviewBubble) {
-                    livePreviewBubble.classList.remove("wa-bubble-pulse");
-                    void livePreviewBubble.offsetWidth;
-                    livePreviewBubble.classList.add("wa-bubble-pulse");
-                }
-            }
         }
 
-        topicChips.forEach(function (chip) {
-            chip.addEventListener("click", function () {
-                topicChips.forEach(function (c) {
-                    c.classList.remove("active");
-                });
-                chip.classList.add("active");
-                selectedTopic = chip.dataset.topic || "";
-
-                const newTemplate = chip.dataset.template || "";
-                if (
-                    messageInput &&
-                    newTemplate &&
-                    (messageInput.value.trim() === "" ||
-                        messageInput.value.trim() === lastAutoTemplate)
-                ) {
-                    messageInput.value = newTemplate;
-                    lastAutoTemplate = newTemplate;
-                }
-
-                updateLivePreviewAndCounter();
-            });
-        });
-
-        [nameInput, contactInput, orgInput, messageInput].forEach(function (inputEl) {
+        [nameInput, contactInput, orgInput, messageInput, topicSelect].forEach(function (inputEl) {
             if (inputEl) {
                 inputEl.addEventListener("input", function () {
                     if (feedbackEl) {
                         feedbackEl.classList.add("hide");
                     }
-                    if (previewStatus) {
-                        previewStatus.textContent = "Live Preview ✓✓";
-                    }
-                    updateLivePreviewAndCounter();
+                    updateCharCounter();
                 });
             }
         });
@@ -657,12 +594,13 @@
             const senderName = nameInput ? nameInput.value.trim() : "";
             const senderContact = contactInput ? contactInput.value.trim() : "";
             const senderOrg = orgInput ? orgInput.value.trim() : "";
+            const selectedTopic = topicSelect ? topicSelect.value : "Kolaborasi Proyek";
             const rawMessage = messageInput ? messageInput.value.trim() : "";
 
             if (!senderName) {
                 if (feedbackEl) {
                     feedbackEl.textContent = "Mohon isi nama Anda terlebih dahulu.";
-                    feedbackEl.className = "wa-form-feedback wa-feedback-error";
+                    feedbackEl.className = "contact-form-feedback wa-feedback-error";
                 }
                 if (nameInput) nameInput.focus();
                 return;
@@ -671,8 +609,8 @@
             if (!senderContact) {
                 if (feedbackEl) {
                     feedbackEl.textContent =
-                        "Mohon cantumkan nomor WhatsApp atau Email Anda agar Davin dapat membalas pesan Anda.";
-                    feedbackEl.className = "wa-form-feedback wa-feedback-error";
+                        "Mohon cantumkan email atau nomor WhatsApp Anda untuk balasan.";
+                    feedbackEl.className = "contact-form-feedback wa-feedback-error";
                 }
                 if (contactInput) contactInput.focus();
                 return;
@@ -681,14 +619,14 @@
             if (!rawMessage) {
                 if (feedbackEl) {
                     feedbackEl.textContent = "Mohon tulis pesan Anda terlebih dahulu.";
-                    feedbackEl.className = "wa-form-feedback wa-feedback-error";
+                    feedbackEl.className = "contact-form-feedback wa-feedback-error";
                 }
                 if (messageInput) messageInput.focus();
                 return;
             }
 
             if (submitBtn) submitBtn.disabled = true;
-            if (submitBtnText) submitBtnText.textContent = "Mengirim Pesan...";
+            if (submitBtnText) submitBtnText.textContent = "Mengirim...";
 
             try {
                 const response = await fetch("/api/v1/messages/", {
@@ -713,22 +651,17 @@
 
                 if (feedbackEl) {
                     feedbackEl.textContent =
-                        "✓ Pesan berhasil terkirim ke inbox pribadi Davin! Davin akan segera menghubungi kontak Anda.";
-                    feedbackEl.className = "wa-form-feedback wa-feedback-success";
+                        "Pesan Anda telah terkirim. Terima kasih, saya akan segera menghubungi Anda kembali.";
+                    feedbackEl.className = "contact-form-feedback wa-feedback-success";
                 }
 
-                if (previewStatus) {
-                    previewStatus.textContent = "Terkirim ke Inbox Davin ✓✓";
-                }
-
-                if (nameInput) nameInput.value = "";
-                if (contactInput) contactInput.value = "";
-                if (orgInput) orgInput.value = "";
+                waForm.reset();
+                updateCharCounter();
 
                 if (typeof window.showToast === "function") {
                     window.showToast(
-                        "Pesan Terkirim!",
-                        "Pesan Anda telah disimpan secara aman di inbox Davin.",
+                        "Pesan Terkirim",
+                        "Terima kasih, pesan Anda telah diterima.",
                         "success"
                     );
                 }
@@ -738,15 +671,30 @@
                 if (feedbackEl) {
                     feedbackEl.textContent =
                         "Terjadi kesalahan saat mengirim pesan. Silakan coba lagi.";
-                    feedbackEl.className = "wa-form-feedback wa-feedback-error";
+                    feedbackEl.className = "contact-form-feedback wa-feedback-error";
                 }
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
-                if (submitBtnText) submitBtnText.textContent = "Kirim ke Inbox Davin";
+                if (submitBtnText) submitBtnText.textContent = "Kirim Pesan";
             }
         });
 
-        updateLivePreviewAndCounter();
+        updateCharCounter();
+
+        // Quick shortcut from Company section ("Diskusikan Kemitraan")
+        const venturePartnerBtn = document.getElementById("venture-partner-btn");
+        if (venturePartnerBtn) {
+            venturePartnerBtn.addEventListener("click", function () {
+                if (topicSelect) {
+                    topicSelect.value = "Kemitraan PT Export Kakaotama Nusantara";
+                }
+                if (nameInput) {
+                    setTimeout(function () {
+                        nameInput.focus();
+                    }, 450);
+                }
+            });
+        }
     }
 
     loadOwnerInbox();
